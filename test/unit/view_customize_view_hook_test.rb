@@ -230,6 +230,26 @@ HTML
 
   end
 
+  # Ruby 3.4+ warns when a string literal is mutated ("literal string will be frozen in the future").
+  # Ruby 3.3 has no chilled strings, so this can only fail on 3.4 and newer.
+  def test_hooks_do_not_mutate_string_literals
+    User.current = User.find(1)
+    issue = Issue.find(4)
+    warnings = []
+    original_warn = Warning.method(:warn)
+    original_deprecated = Warning[:deprecated]
+    Warning[:deprecated] = true
+    Warning.singleton_class.send(:define_method, :warn) {|message, **options| warnings << message}
+    begin
+      @hook.view_layouts_base_html_head({:request => Request.new("/issues"), :project => @project_ecookbook})
+      @hook.view_issues_show_details_bottom({:request => Request.new("/issues/4"), :issue => issue, :project => @project_onlinestore})
+    ensure
+      Warning.singleton_class.send(:define_method, :warn, original_warn)
+      Warning[:deprecated] = original_deprecated
+    end
+    assert_equal [], warnings.grep(/literal string will be frozen/)
+  end
+
   def test_view_issues_show_details_bottom_with_journals
 
     User.current = User.find(1)

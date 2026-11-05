@@ -4,7 +4,7 @@ module RedmineViewCustomize
   class ViewHook < Redmine::Hook::ViewListener
     def view_layouts_base_html_head(context={})
       # The request path is deliberately not written into the page: it can hold tokens (GEOxyz, 2026-10-12).
-      html = "\n"
+      html = +"\n"
       html << stylesheet_link_tag("view_customize", plugin: "view_customize")
       html << "<script type=\"text/javascript\">\n//<![CDATA[\n"
       html << "ViewCustomize = { context: #{create_view_customize_context(context).to_json} };"
@@ -43,7 +43,7 @@ module RedmineViewCustomize
         }
       end
 
-      html =  "\n<script type=\"text/javascript\">\n//<![CDATA[\n"
+      html = +"\n<script type=\"text/javascript\">\n//<![CDATA[\n"
       html << "ViewCustomize.context.issue = #{issue.to_json};"
       html << "\n//]]>\n</script>\n"
 
