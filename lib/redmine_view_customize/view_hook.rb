@@ -10,13 +10,25 @@ module RedmineViewCustomize
       html << "ViewCustomize = { context: #{create_view_customize_context(context).to_json} };"
       html << "\n//]]>\n</script>\n"
 
-      html << create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_HEAD)
+      html << create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_HEAD, head_and_body_top_customizes(context).first)
 
       return html
     end
 
+    # What of "Head of all pages" does not belong in a <head>, as the first thing in the body.
+    def view_layouts_base_body_top(context={})
+      context[:request].env['view_customize.body_top'] = true if context[:request].respond_to?(:env)
+
+      return "\n" + create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_HEAD, head_and_body_top_customizes(context).last)
+    end
+
     def view_layouts_base_body_bottom(context={})
-      return "\n" + create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_BOTTOM)
+      html = +"\n"
+      # A plugin's own layout can lack the body top hook; its page still gets the code.
+      if context[:request].respond_to?(:env) && !context[:request].env['view_customize.body_top']
+        html << create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_HEAD, head_and_body_top_customizes(context).last)
+      end
+      return html << create_view_customize_html(context, ViewCustomize::INSERTION_POSITION_HTML_BOTTOM)
     end
 
     def view_issues_form_details_bottom(context={})
@@ -58,13 +70,43 @@ module RedmineViewCustomize
 
     private
 
-    def create_view_customize_html(context, insertion_position)
+    def create_view_customize_html(context, insertion_position, items = match_customize(context, insertion_position))
 
-      view_customize_html_parts = match_customize(context, insertion_position).map {|item|
+      view_customize_html_parts = items.map {|item|
         to_html(item)
       }
       return view_customize_html_parts.join("\n").html_safe + "\n"
 
+    end
+
+    # A browser closes the head at the first text or body element and reads everything after it as
+    # body. So that customization and the ones after it go to the top of the body, in the same order.
+    def head_and_body_top_customizes(context)
+      items = match_customize(context, ViewCustomize::INSERTION_POSITION_HTML_HEAD)
+      html = +""
+      first_of_body = 0
+      state = :head
+      items.each_with_index do |item, index|
+        # Read together: one customization can open an element that a later one closes. Those stay together.
+        first_of_body = index if state == :head
+        html << to_html(item) << "\n"
+        state = state_after(html) if item.is_html? || state == :open
+        return [items.take(first_of_body), items.drop(first_of_body)] if state == :body
+      end
+
+      [items, []]
+    end
+
+    # Decided by the HTML parser, as in the browser: is the page after this HTML still in the head,
+    # in an element (or comment) that is not closed yet, or in the body?
+    def state_after(html)
+      document = Nokogiri::HTML5.parse("<!DOCTYPE html><head>#{html}<meta id=\"view-customize-end\">",
+                                       :parse_noscript_content_as_text => true, :max_tree_depth => -1, :max_attributes => -1)
+      body = document.at('body')
+      # A frameset takes the place of the body
+      return :body if body.nil? || body.attributes.any? || !body.children.all?(&:blank?)
+
+      document.at_css('head > meta#view-customize-end') ? :head : :open
     end
 
     def match_customize(context, insertion_position)

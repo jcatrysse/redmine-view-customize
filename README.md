@@ -53,7 +53,8 @@ If the project pattern was set, the code will not be inserted if the current pro
 
 "Insertion position" is the code insertion position. It becomes item added in v1.2.0.
 
-* "Head of all pages" (The same position as the version before v1.2.0)
+* "Head of all pages" (The same position as the version before v1.2.0)<br>
+An HTML code with text or body elements (such as `div`) is not valid in the head. It is inserted at the start of the body, together with the codes after it, so the order stays the same.
 * "Bottom of issue form"<br>
 Issue input fields are reconstructed when trackers or statuses are changed. If "Bottom of issue form" is specified, it will be executed again when reconstructed.
 * "Bottom of issue detail"

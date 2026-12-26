@@ -95,12 +95,66 @@ class ViewCustomizeViewHookTest < ActiveSupport::TestCase
     expected << Regexp.escape("<style type=\"text/css\">\n")
     expected << Regexp.escape("code_002\n")
     expected << Regexp.escape("</style>\n")
-    expected << Regexp.escape("<!-- view customize id:3 -->\n")
-    expected << Regexp.escape("code_003\n")
+    expected << "\\z"
 
     html = @hook.view_layouts_base_html_head({:request => Request.new("/issues"), :project => @project_ecookbook})
     assert_match Regexp.new(expected), html
 
+    # HTML with text in it is not for the head: it opens the body
+    html = @hook.view_layouts_base_body_top({:request => Request.new("/issues"), :project => @project_ecookbook})
+    assert_equal "\n<!-- view customize id:3 -->\ncode_003\n", html
+
+  end
+
+  def test_state_after
+    {
+      '<meta name="a" content="b"><link rel="icon" href="/x.png">' => :head,
+      "<!-- note -->\n<script>document.write('<div>x</div>')</script>\n<style>p { color: red }</style>" => :head,
+      '<noscript><img src="/x.png"></noscript>' => :head,
+      '' => :head,
+      '<script>' => :open,
+      '<style>p {}' => :open,
+      '<!-- a <div>' => :open,
+      'text' => :body,
+      '<div id="x"></div>' => :body,
+      '<frameset><frame src="/x"></frameset>' => :body,
+      '<body class="x">' => :body,
+      "<script>var a = 1</script>\n<p>x</p>" => :body
+    }.each do |code, expected|
+      assert_equal expected, @hook.send(:state_after, code), code
+    end
+  end
+
+  def test_customizations_are_split_where_the_browser_closes_the_head
+    User.current = User.find(1)
+    {
+      [['html', '<script>'], ['html', 'window.a = 1;</script>'], ['html', '<b>x</b>'], ['css', 'p {}']] => 2,
+      [['javascript', 'a = "<div>"'], ['css', 'p { content: "<div>" }'], ['html', '<meta name="a">']] => 3,
+      [['html', 'text']] => 0,
+      [['css', 'p {}'], ['html', '<style>'], ['html', 'body { color: red }</style><div>x</div>']] => 1,
+      [['html', '<script>'], ['javascript', 'window.a = 1;'], ['html', '<b>x</b>']] => 2
+    }.each do |codes, in_head|
+      ViewCustomize.delete_all
+      ids = codes.map do |type, code|
+        ViewCustomize.create!(:code => code, :customize_type => type, :path_pattern => '', :project_pattern => '', :comments => '',
+                              :insertion_position => ViewCustomize::INSERTION_POSITION_HTML_HEAD).id
+      end
+      head, body = @hook.send(:head_and_body_top_customizes, {:request => Request.new("/issues")})
+      assert_equal [ids.take(in_head), ids.drop(in_head)], [head.map(&:id), body.map(&:id)]
+    end
+  end
+
+  # The public ticket page of redmine_contacts_helpdesk has a layout without the body top hook
+  def test_a_layout_without_the_body_top_hook_gets_the_code_at_the_bottom_once
+    User.current = User.find(1)
+    request = Struct.new(:path_info, :env)
+
+    context = {:request => request.new("/issues", {}), :project => @project_ecookbook}
+    assert_match(/code_003.*code_009/m, @hook.view_layouts_base_body_bottom(context))
+
+    context = {:request => request.new("/issues", {}), :project => @project_ecookbook}
+    assert_includes @hook.view_layouts_base_body_top(context), 'code_003'
+    assert_not_includes @hook.view_layouts_base_body_bottom(context), 'code_003'
   end
 
   def test_project_custom_field_visible
