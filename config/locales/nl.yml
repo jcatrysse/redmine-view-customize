@@ -1,0 +1,31 @@
+# Dutch strings go here for Rails i18n
+nl:
+  label_view_customize: Weergaveaanpassing
+  label_view_customize_plural: Weergaveaanpassingen
+  label_view_customizes_new: Nieuwe weergaveaanpassing
+  label_disable_all: Alles uitschakelen
+  label_enable_all: Alles inschakelen
+  label_javascript: JavaScript
+  label_css: CSS
+  label_html: HTML
+  label_insertion_position_html_head: Head van alle pagina's
+  label_insertion_position_html_bottom: Onderaan alle pagina's
+  label_insertion_position_issue_form: Onderaan het issueformulier
+  label_insertion_position_issue_show: Onderaan de issuedetails
+  label_insertion_position_issues_context_menu: Contextmenu van issues
+  field_path_pattern: Padpatroon
+  field_project_pattern: Projectpatroon
+  field_insertion_position: Invoegpositie
+  field_customize_type: Type
+  field_code: Code
+  field_comments: Commentaar
+  field_is_private: Privé
+  field_is_enabled: Ingeschakeld
+  field_use_api_key: API-toegangssleutel gebruiken
+  field_author: Auteur
+  text_path_pattern_info: Het padpatroon is een reguliere expressie. (bv. /issues/[0-9]+)
+  text_path_pattern_match_info: Is er een padpatroon ingesteld, dan wordt de code alleen ingevoegd op pagina's waarvan het pad overeenkomt.
+  text_project_pattern_info: Het projectpatroon (identificatiecode) is een reguliere expressie. (bv. sample-proj-a|sample-proj-b)
+  text_project_pattern_match_info: Is er een projectpatroon ingesteld, dan wordt de code alleen ingevoegd als het huidige project overeenkomt.
+  text_use_api_key_info: De API-toegangssleutel van de gebruiker komt in ViewCustomize.context.user.apiKey te staan op de pagina's waar deze aanpassing geldt. Laat dit uit, tenzij de code de sleutel leest.
+  option_create_api_access_key: API-toegangssleutel automatisch aanmaken
